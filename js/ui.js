@@ -372,6 +372,61 @@ const UI = {
   },
 
   /* ------------------------------- pause ------------------------------ */
+  drawAbout(ctx, s) {
+    const W = this.W(), H = this.H();
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    this.drawTitleBackdropDim(ctx, s, 0.18);
+    drawText(ctx, 'ОБ ИГРЕ', this.cx(), 54 * s, 26 * s, { align: 'center', bold: true, spacing: 4 * s, outline: 3 * s });
+    const pw = Math.min(660 * s, W * 0.84);
+    const px = (W - pw) / 2;
+    const lines = [
+      ['МОНОБОТЯРА', 16, true],
+      ['Маленький робот просыпается в мире, где остался только один бит —', 10.5, false],
+      ['белый и чёрный. Три мира, одиннадцать уровней, один глаз в бездне.', 10.5, false],
+      ['', 8, false],
+      ['· 9 уровней ручной постройки + босс + тайный уровень', 10.5, false],
+      ['· двойной прыжок, рывок, движущиеся платформы, ключи и двери', 10.5, false],
+      ['· 6 типов врагов, шипы, пилы, пружины и ловушки', 10.5, false],
+      ['· достижения, рекорды, настройки и 4 шрифта', 10.5, false],
+      ['', 8, false],
+      ['АССЕТЫ', 12, true],
+      ['Kenney.nl — 1-Bit Platformer Pack, Digital Audio, Cursor Pixel Pack,', 9.5, false],
+      ['Input Prompts Pixel 1-Bit (все CC0).', 9.5, false],
+      ['ШРИФТЫ', 12, true],
+      ['Pixeloid (CC BY 4.0), Monogram (CC0), Departure Mono (SIL OFL),', 9.5, false],
+      ['Born2bSporty (free).', 9.5, false],
+      ['', 8, false],
+      ['СДЕЛАНО НА ARENA.AI', 11, true],
+      ['Код, уровни, музыка — написаны специально для этой игры.', 9.5, false]
+    ];
+    let contentH = 0;
+    for (const [, size] of lines) contentH += size * 1.5 + 2;
+    const ph = Math.min(H - 92 * s - 70 * s, contentH * s + 58 * s);
+    const py = Math.max(92 * s, (H - ph) / 2 - 6 * s);
+    this.panel(ctx, px, py, pw, ph);
+    let y = py + 32 * s;
+    for (const [text, size, bold] of lines) {
+      if (text) drawText(ctx, text, px + 26 * s, y, size * s, { bold: !!bold, alpha: bold ? 1 : 0.68 });
+      y += (size * 1.5 + 2) * s;
+    }
+    // footer inside panel
+    const fy = py + ph - 14 * s;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(px + 22 * s, fy - 16 * s);
+    ctx.lineTo(px + pw - 22 * s, fy - 16 * s);
+    ctx.stroke();
+    ctx.restore();
+    drawText(ctx, 'v1.0  ·  ' + fmtNum(SaveData.data.counters.coins) + ' монет  ·  ' +
+      SaveData.data.counters.gems + ' кристаллов  ·  ' +
+      SaveData.data.counters.deaths + ' смертей', this.cx(), fy, 8.5 * s, { align: 'center', alpha: 0.42 });
+    drawText(ctx, 'ESC / ENTER — НАЗАД', this.cx(), H - 26 * s, 9 * s, { align: 'center', alpha: 0.4, spacing: 2 * s });
+  },
+
+  /* ------------------------------- pause ------------------------------ */
   openPause() {
     if (this.screen === 'pause') return;
     this.prevScreen = this.screen;
@@ -888,50 +943,19 @@ const UI = {
     this.panel(ctx, px, gy, pw, 96 * s);
     drawText(ctx, 'ГЕЙМПАД', px + 20 * s, gy + 24 * s, 12 * s, { bold: true });
     drawText(ctx, 'СТИК / D-PAD — ДВИЖЕНИЕ      A — ПРЫЖОК      X / B — РЫВОК      START — ПАУЗА', px + 20 * s, gy + 48 * s, 9.5 * s, { alpha: 0.6 });
-    // decorative input prompt icons
-    drawTile(ctx, 'keysB', 380, px + pw - 120 * s, gy + 10 * s, { scale: 2 * s, alpha: 0.9 });
-    drawTile(ctx, 'keysB', 381, px + pw - 80 * s, gy + 10 * s, { scale: 2 * s, alpha: 0.9 });
-    drawTile(ctx, 'keysB', 403, px + pw - 40 * s, gy + 10 * s, { scale: 2 * s, alpha: 0.9 });
+    // pad button caps (right aligned)
+    const padLabels = ['A', 'X', 'B', 'START'];
+    const gap = 8 * s;
+    let padW = 0;
+    for (const l of padLabels) padW += Math.max(26 * s, textWidth(ctx, l, 12 * s, { bold: true }) + 16 * s) + gap;
+    let kx = px + pw - 20 * s - padW;
+    for (const l of padLabels) {
+      kx += this.keycap(ctx, l, kx, gy + 44 * s, s * 0.9, { fill: 'rgba(255,255,255,0.8)' }) + gap;
+    }
     drawText(ctx, 'ESC — НАЗАД', this.cx(), H - 22 * s, 9 * s, { align: 'center', alpha: 0.4, spacing: 2 * s });
   },
 
   /* ------------------------------- about ------------------------------ */
-  drawAbout(ctx, s) {
-    const W = this.W(), H = this.H();
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, W, H);
-    this.drawTitleBackdropDim(ctx, s, 0.18);
-    drawText(ctx, 'ОБ ИГРЕ', this.cx(), 54 * s, 26 * s, { align: 'center', bold: true, spacing: 4 * s, outline: 3 * s });
-    const pw = Math.min(660 * s, W * 0.84);
-    const px = (W - pw) / 2, py = 92 * s;
-    this.panel(ctx, px, py, pw, H - py - 70 * s);
-    const lines = [
-      ['МОНОБОТЯРА', 16, true],
-      ['Маленький робот просыпается в мире, где остался только один бит —', 10.5, false],
-      ['белый и чёрный. Три мира, десять уровней, один глаз в бездне.', 10.5, false],
-      ['', 8, false],
-      ['· 10 уровней ручной постройки + босс + тайный уровень', 10.5, false],
-      ['· двойной прыжок, рывок, движущиеся платформы, ключи и двери', 10.5, false],
-      ['· 6 типов врагов, шипы, пилы, пружины и ловушки', 10.5, false],
-      ['· достижения, рекорды, настройки и 4 шрифта', 10.5, false],
-      ['', 8, false],
-      ['АССЕТЫ', 12, true],
-      ['Kenney.nl — 1-Bit Platformer Pack, Digital Audio, Cursor Pixel Pack,', 9.5, false],
-      ['Input Prompts Pixel 1-Bit (все CC0).', 9.5, false],
-      ['ШРИФТЫ', 12, true],
-      ['Pixeloid (CC BY 4.0), Monogram (CC0), Departure Mono (SIL OFL),', 9.5, false],
-      ['Born2bSporty (free).', 9.5, false],
-      ['', 8, false],
-      ['СДЕЛАНО НА ARENA.AI', 11, true],
-      ['Код, уровни, музыка — написаны специально для этой игры.', 9.5, false]
-    ];
-    let y = py + 30 * s;
-    for (const [text, size, bold] of lines) {
-      if (text) drawText(ctx, text, px + 26 * s, y, size * s, { bold: !!bold, alpha: bold ? 1 : 0.68 });
-      y += size * 1.5 * s + 2 * s;
-    }
-    drawText(ctx, 'ESC / ENTER — НАЗАД', this.cx(), H - 26 * s, 9 * s, { align: 'center', alpha: 0.4, spacing: 2 * s });
-  },
 
   /* ------------------------------- pause ------------------------------ */
   drawPause(ctx, s) {
