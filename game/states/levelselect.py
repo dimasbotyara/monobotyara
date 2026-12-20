@@ -101,7 +101,12 @@ class LevelSelectState(MenuBase):
 
     def on_back(self) -> None:
         audio.play("back")
-        self.app.pop()
+        if len(self.app.states) <= 1:
+            # bottom of the stack (entered via replace) — go to the menu
+            from .menu import MenuState
+            self.app.replace(MenuState())
+        else:
+            self.app.pop()
 
     # -- update ------------------------------------------------------------
 

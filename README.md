@@ -1,9 +1,9 @@
 # MONOBOTYARA
 
-Fifteen levels of caves, ruins, factories, catacombs, ice, lava and
-wind-swept peaks — every tile and every prop placed by hand, no
-procedural generation anywhere. The run ends at the Static Throne,
-where the Core Warden waits.
+Twenty levels of caves, ruins, factories, catacombs, ice, lava,
+wind-swept peaks and void islands — every tile and every prop placed
+by hand, no procedural generation anywhere. The run ends at the
+Monolith Core, where the Warden Prime waits.
 
 ![style](https://img.shields.io/badge/pixels-1--bit-black) ![python](https://img.shields.io/badge/python-3.10%2B-blue) ![pygame](https://img.shields.io/badge/pygame-2.5%2B-green)
 
@@ -20,11 +20,11 @@ On first boot the game generates its four chiptune tracks into
 
 ## Features
 
-- **15 hand-crafted levels** with secrets, checkpoints, par times and
+- **20 hand-crafted levels** with secrets, checkpoints, par times and
   3-star ratings (finish / all crystals / par + no deaths).
-- **Boss fight**: the six-hit Core Warden guards the finale — aimed
-  bursts, an enraged second phase, and a shutter that only opens when
-  it pops.
+- **Two boss fights**: the six-hit Core Warden mid-run, and the
+  eight-hit **Warden Prime** (faster hover, enraged phase) guarding
+  the finale — the shutter only opens when it pops.
 - **Movement set**: coyote time, jump buffering, double jump, wall slide
   and wall jump, dash, ladders, bounce springs, moving platforms,
   one-way planks, slippery ice, wind zones and fall-away blocks.
@@ -33,10 +33,14 @@ On first boot the game generates its four chiptune tracks into
 - **Screens**: intro splash, main menu, level select, pause (with quick
   settings and key bindings), settings (audio / video / gameplay,
   user-selectable UI font — default **Pixeloid**), controls editor,
-  achievements (32 unlocks), results with star animation, an epilogue
+  achievements (33 unlocks), results with star animation, an epilogue
   after the final level, credits.
 - **In-game minimap** (`Tab`) — level silhouette, checkpoints, finish,
   live player dot.
+- **Gamepad support** — left stick / d-pad to move, A jump, B back,
+  X interact, Y/LS map, RB restart, Start pause; menus included.
+- **Sound test** (settings → AUDIO → SOUND TEST) — preview every
+  music theme and sound effect.
 - **Level editor** (menu → EDITOR) — paint a map cell by cell, save it
   to `data/custom/`, and playtest it instantly with `P`. No generator:
   every block is placed by hand, same as the campaign.
@@ -56,6 +60,7 @@ On first boot the game generates its four chiptune tracks into
 | Restart level | `R` |
 | Pause | `Esc` |
 | Minimap / next settings tab | `Tab` |
+| Gamepad | stick/d-pad · A jump · B back · Start pause |
 | Fullscreen / screenshot | `F11` / `F12` |
 
 All keys are rebindable in **Settings → Key Bindings**.

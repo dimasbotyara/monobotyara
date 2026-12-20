@@ -14,11 +14,13 @@ from ..level import Level, LevelMeta
 # Imported for side-effect free registration.
 from . import (level01, level02, level03, level04, level05,
                level06, level07, level08, level09, level10,
-               level11, level12, level13, level14, level15)
+               level11, level12, level13, level14, level15,
+               level16, level17, level18, level19, level20)
 
 MODULES = [level01, level02, level03, level04, level05,
            level06, level07, level08, level09, level10,
-           level11, level12, level13, level14, level15]
+           level11, level12, level13, level14, level15,
+           level16, level17, level18, level19, level20]
 
 # Symbol reference (for contributors reading the maps):
 #

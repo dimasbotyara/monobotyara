@@ -31,7 +31,13 @@ class SettingsState(MenuBase):
                         on_change=self._sfx))
         self.add(Slider((x, y + 26, w, 16), "MUSIC", s.music_volume,
                         on_change=self._music))
-        self.add(Button((x, y + 60, w, 20), "< BACK TO MENU >", on_click=self._back))
+        self.add(Button((x, y + 52, w, 20), "SOUND TEST >",
+                        on_click=self._jukebox))
+        self.add(Button((x, y + 78, w, 20), "< BACK TO MENU >", on_click=self._back))
+
+    def _jukebox(self) -> None:
+        from .jukebox import JukeboxState
+        self.app.push(JukeboxState())
 
     def _build_video(self) -> None:
         self.clear_widgets()

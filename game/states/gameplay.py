@@ -202,7 +202,7 @@ class GameplayState(State):
             elif k == "enemy_turret":
                 self.enemies.append(Turret(x, y))
             elif k == "boss":
-                self.enemies.append(WardenBoss(x, y))
+                self.enemies.append(WardenBoss(x, y, elite=(self.level_no >= 20)))
             elif k == "gem_small":
                 self.pickups.append(Gem(x, y, 1))
             elif k == "gem_big":
