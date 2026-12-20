@@ -67,6 +67,7 @@ ACHIEVEMENTS: List[Achievement] = [
     Achievement("credits", "Roll Credits", "Watch the credits to the end", "film"),
     Achievement("play_1h", "Dedicated", "Play for one hour in total", "clock"),
     Achievement("finisher", "Core Breaker", "Defeat the Core Warden", "boss"),
+    Achievement("champion", "Champion", "Defeat the Warden Prime", "boss"),
 ]
 
 ACH_MAP: Dict[str, Achievement] = {a.id: a for a in ACHIEVEMENTS}

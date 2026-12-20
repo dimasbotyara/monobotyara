@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sys
 import time
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 import pygame
 
@@ -30,6 +30,18 @@ class App:
 
         # --- video ---
         pygame.init()
+        # gamepad (optional): opened here, polled every frame
+        self.pad = None
+        self._pad_prev: Dict[int, bool] = {}
+        self._pad_hat_prev = (0, 0)
+        try:
+            pygame.joystick.init()
+            if pygame.joystick.get_count() > 0:
+                self.pad = pygame.joystick.Joystick(0)
+                self.pad.init()
+        except pygame.error:
+            self.pad = None
+        self.input_map.attach_pad(self.pad)
         pygame.display.set_caption(f"{st.GAME_TITLE} — {st.GAME_SUBTITLE}")
         self._apply_video_mode()
 
@@ -197,6 +209,7 @@ class App:
             self._fps_smooth += (self.clock.get_fps() - self._fps_smooth) * 0.05
 
             events = pygame.event.get()
+            events = self._expand_pad(events)
             self._global_events(events)
 
             # achievement polling (cheap, every frame)
@@ -233,6 +246,61 @@ class App:
         pygame.quit()
 
     # -- global event handling --------------------------------------------
+
+    def _expand_pad(self, events: List[pygame.event.Event]):
+        """Turn gamepad edges into keyboard events so every screen works.
+
+        Movement held-state is polled separately inside ``InputMap``; this
+        only provides the press/release edges menus and actions rely on.
+        """
+        if self.pad is None:
+            return events
+        try:
+            n_btn = self.pad.get_numbuttons()
+            n_hat = self.pad.get_numhats()
+        except pygame.error:
+            self.pad = None
+            self.input_map.attach_pad(None)
+            return events
+
+        out = list(events)
+        btn_keys = {
+            0: pygame.K_SPACE,      # A  — confirm / jump
+            1: pygame.K_ESCAPE,     # B  — back / pause
+            2: pygame.K_e,          # X  — interact
+            3: pygame.K_TAB,        # Y  — map
+            4: pygame.K_TAB,        # LB — map
+            5: pygame.K_r,          # RB — restart
+            6: pygame.K_BACKSPACE,  # select — restart (alt)
+            7: pygame.K_ESCAPE,     # start — pause
+        }
+        for bi, key in btn_keys.items():
+            if bi >= n_btn:
+                continue
+            down = bool(self.pad.get_button(bi))
+            was = self._pad_prev.get(bi, False)
+            if down and not was:
+                out.append(pygame.event.Event(pygame.KEYDOWN, key=key, mod=0))
+            elif was and not down:
+                out.append(pygame.event.Event(pygame.KEYUP, key=key, mod=0))
+            self._pad_prev[bi] = down
+
+        if n_hat >= 1:
+            hx, hy = self.pad.get_hat(0)
+            px, py = self._pad_hat_prev
+            edges = (
+                (hx < 0, px < 0, pygame.K_LEFT),
+                (hx > 0, px > 0, pygame.K_RIGHT),
+                (hy > 0, py > 0, pygame.K_UP),
+                (hy < 0, py < 0, pygame.K_DOWN),
+            )
+            for now, was, key in edges:
+                if now and not was:
+                    out.append(pygame.event.Event(pygame.KEYDOWN, key=key, mod=0))
+                elif was and not now:
+                    out.append(pygame.event.Event(pygame.KEYUP, key=key, mod=0))
+            self._pad_hat_prev = (hx, hy)
+        return out
 
     def _global_events(self, events: List[pygame.event.Event]) -> None:
         for ev in events:

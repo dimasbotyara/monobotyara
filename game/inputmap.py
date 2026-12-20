@@ -83,6 +83,10 @@ class InputMap:
             for action, key in keybinds.items():
                 if action in DEFAULT_KEYBINDS and isinstance(key, int):
                     self.bindings[action] = key
+        self.pad = None          # optional pygame.joystick.Joystick
+
+    def attach_pad(self, pad) -> None:
+        self.pad = pad
 
     # -- rebinding ---------------------------------------------------------
 
@@ -157,5 +161,41 @@ class InputMap:
                 pressed.add(action)
             if any(k in released_keys for k in all_keys):
                 released.add(action)
+
+        # -- gamepad (held state; button edges arrive as synthetic events) --
+        pad = self.pad
+        if pad is not None:
+            try:
+                n_ax = pad.get_numaxes()
+                n_hat = pad.get_numhats()
+                n_btn = pad.get_numbuttons()
+            except pygame.error:
+                pad = self.pad = None
+        if pad is not None:
+            if n_ax >= 1:
+                ax = pad.get_axis(0)
+                if ax < -0.35:
+                    held.add("left")
+                elif ax > 0.35:
+                    held.add("right")
+            if n_ax >= 2:
+                ay = pad.get_axis(1)
+                if ay < -0.35:
+                    held.add("up")
+                elif ay > 0.35:
+                    held.add("down")
+            if n_hat >= 1:
+                hx, hy = pad.get_hat(0)
+                if hx < 0:
+                    held.add("left")
+                elif hx > 0:
+                    held.add("right")
+                if hy > 0:
+                    held.add("up")
+                elif hy < 0:
+                    held.add("down")
+            for bi, action in ((0, "jump"), (1, "dash"), (2, "interact")):
+                if bi < n_btn and pad.get_button(bi):
+                    held.add(action)
 
         return InputState(held=held, pressed=pressed, released=released)

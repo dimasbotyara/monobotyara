@@ -21,18 +21,20 @@ class WardenBoss(Enemy):
     and the ``finisher`` achievement unlocks.
     """
 
-    def __init__(self, x: float, y: float) -> None:
+    def __init__(self, x: float, y: float, elite: bool = False) -> None:
         super().__init__(x - 24, y - 24, 48, 48)
         self.gravity_enabled = False
         self.stompable = True
         self.touch_damage = 1
-        self.hp = 6
-        self.max_hp = 6
-        self.score = 500
+        self.elite = elite
+        self.hp = 8 if elite else 6
+        self.max_hp = self.hp
+        self.score = 1000 if elite else 500
         self.anchor_x = float(x)
         self.base_y = float(y)
         self.t = random.uniform(0.0, 6.0)
-        self.attack_t = 2.2
+        self.hov = 1.3 if elite else 1.0      # hover speed multiplier
+        self.attack_t = 1.6 if elite else 2.2
         self.hurt_t = 0.0
         self.pattern = 0
 
@@ -61,12 +63,14 @@ class WardenBoss(Enemy):
                             size=3, gravity=250)
         if ctx.settings.screen_shake:
             ctx.camera.shake(9.0, 0.5)
-        ctx.add_score(500, self.cx, self.rect.top)
+        ctx.add_score(self.score, self.cx, self.rect.top)
         # the way forward opens — every shutter in the level
         ctx.state.doors_open = True
         app = getattr(ctx.state, "app", None)
         if app is not None:
             app.check_achievement("finisher")
+            if self.elite:
+                app.check_achievement("champion")
 
     def on_touch(self, ctx, player) -> None:
         if self.hurt_t > 0.0:
@@ -84,13 +88,16 @@ class WardenBoss(Enemy):
             self.hurt_t = max(0.0, self.hurt_t - dt)
 
         # lazy figure-eight around the anchor point
-        self.rect.centerx = int(self.anchor_x + math.sin(self.t * 0.9) * 56)
-        self.rect.centery = int(self.base_y + math.sin(self.t * 1.8) * 18)
+        self.rect.centerx = int(self.anchor_x + math.sin(self.t * 0.9 * self.hov) * 56)
+        self.rect.centery = int(self.base_y + math.sin(self.t * 1.8 * self.hov) * 18)
 
         self.attack_t -= dt
         if self.attack_t <= 0:
             enraged = self.hp <= self.max_hp // 2
-            self.attack_t = 1.15 if enraged else 1.7
+            if self.elite:
+                self.attack_t = 1.0 if enraged else 1.4
+            else:
+                self.attack_t = 1.15 if enraged else 1.7
             self.pattern = (self.pattern + 1) % 2
             player = ctx.player
             cx, cy = self.rect.center
