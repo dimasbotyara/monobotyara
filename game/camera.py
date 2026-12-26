@@ -73,13 +73,17 @@ class Camera:
 
             if self.smooth:
                 # Dead-zone follow: the camera only moves once the target
-                # leaves the central zone of the screen.
+                # leaves the central zone of the screen. The look-ahead offset
+                # is applied to the target so the camera leads in the
+                # movement direction (it was previously computed but ignored
+                # in this mode).
+                tx_la = tx + self._lookahead
                 center_x = self.view_w / 2
-                screen_tx = tx - self.x
+                screen_tx = tx_la - self.x
                 if screen_tx < center_x - self.dead_w:
-                    desired_x = tx - (center_x - self.dead_w)
+                    desired_x = tx_la - (center_x - self.dead_w)
                 elif screen_tx > center_x + self.dead_w:
-                    desired_x = tx - (center_x + self.dead_w)
+                    desired_x = tx_la - (center_x + self.dead_w)
                 else:
                     desired_x = self.x
 

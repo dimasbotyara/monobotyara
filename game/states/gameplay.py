@@ -145,6 +145,16 @@ class GameplayState(State):
         self.camera.smooth = app.settings.camera_smooth
         self.camera.snap_to(*self.player.rect.center)
 
+        # Off-screen world canvas. The whole level is drawn here in *world*
+        # coordinates, then blitted onto the screen shifted by the camera.
+        # This is the single place that applies the camera transform so the
+        # tiles, the player and every entity scroll together (previously the
+        # world was drawn without any camera offset, which made the camera
+        # appear frozen while only the parallax backdrop moved).
+        ww, wh = self.level.world_px()
+        self._world_surf = pygame.Surface(
+            (int(ww) + 80, int(wh) + 80), pygame.SRCALPHA)
+
         self.score = 0
         self.crystals = 0
         self.secrets_found = 0
@@ -523,38 +533,49 @@ class GameplayState(State):
 
     def draw(self, surf: pygame.Surface) -> None:
         cam = self.camera
-        # backdrop + tiles
+        # Backdrop is drawn directly in screen space (it applies the camera
+        # parallax itself), so it already tracks the camera.
         self.level.draw_backdrop(surf, cam.render_x, cam.render_y)
+
+        # --- world layer (tiles + entities) -------------------------------
+        # Drawn in WORLD coordinates onto a dedicated canvas, then blitted
+        # with the camera offset. This guarantees the level, the player and
+        # every entity move together with the camera.
+        world = self._world_surf
+        world.fill((0, 0, 0, 0))
         cam_rect = cam.visible_rect(margin=48)
-        self.level.draw_tiles(surf, cam_rect)
+        self.level.draw_tiles(world, cam_rect)
 
         # machinery & triggers
         for m in self.machinery:
             if not getattr(m, "dead", False):
-                m.draw(surf, self.ctx)
+                m.draw(world, self.ctx)
         for s in self.springs:
-            s.draw(surf, self.ctx)
+            s.draw(world, self.ctx)
         for t in self.triggers:
-            t.draw(surf, self.ctx)
+            t.draw(world, self.ctx)
 
         # pickups
         for p in self.pickups:
             if not p.dead:
-                p.draw(surf, self.ctx)
+                p.draw(world, self.ctx)
 
         # enemies
         for e in self.enemies:
             if not e.dead:
-                e.draw(surf, self.ctx)
+                e.draw(world, self.ctx)
 
         # projectiles
         for pr in self.projectiles:
             if not pr.dead:
-                pr.draw(surf, self.ctx)
+                pr.draw(world, self.ctx)
 
         # player
         if not self.dying:
-            self.player.draw(surf, self.ctx)
+            self.player.draw(world, self.ctx)
+
+        # Composite the camera-shifted world onto the screen.
+        surf.blit(world, (-int(cam.render_x), -int(cam.render_y)))
 
         # particles
         self.particles.draw(surf, cam)
