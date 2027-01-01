@@ -65,6 +65,7 @@ class AudioServer:
         self.enabled: bool = True
         self._sounds: Dict[str, pygame.mixer.Sound] = {}
         self._current_track: Optional[str] = None
+        self._current_loop: bool = True
         self._music_ready = False
 
     # -- setup -------------------------------------------------------------
@@ -133,13 +134,15 @@ class AudioServer:
         path = paths.MUSIC_DIR / MUSIC_TRACKS.get(track, "")
         if not path.exists():
             return
-        if self._current_track == track and pygame.mixer.music.get_busy():
+        if (self._current_track == track and self._current_loop == loop
+                and pygame.mixer.music.get_busy()):
             return
         try:
             pygame.mixer.music.load(str(path))
             pygame.mixer.music.set_volume(self.music_volume * 0.9)
             pygame.mixer.music.play(-1 if loop else 0, fade_ms=fade_ms)
             self._current_track = track
+            self._current_loop = loop
             self._music_ready = True
         except pygame.error:
             self._current_track = None

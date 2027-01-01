@@ -84,7 +84,8 @@ class Backdrop:
         rng = self.rng
         if self.theme in ("surface", "night"):
             # stars
-            stars = [(rng.randrange(0, max(1, w)), rng.randrange(0, int(h * 0.7)),
+            stars = [(rng.randrange(0, max(1, w)),
+                      rng.randrange(0, max(1, int(h * 0.7))),
                       rng.choice([1, 1, 1, 2])) for _ in range(90)]
             self.layers.append({"kind": "stars", "par": 0.1, "items": stars})
             # far mountains
@@ -104,11 +105,14 @@ class Backdrop:
             beams = []
             for _ in range(16):
                 bx = rng.randrange(0, max(1, w))
-                by = rng.randrange(20, int(h * 0.75))
+                by = rng.randrange(min(20, max(0, int(h * 0.75) - 1)),
+                                   max(1, int(h * 0.75)))
                 bw = rng.randrange(40, 150)
                 beams.append((bx, by, bw, rng.choice([6, 8, 10])))
             self.layers.append({"kind": "beams", "par": 0.3, "items": beams})
-            gears = [(rng.randrange(0, max(1, w)), rng.randrange(30, int(h * 0.7)),
+            gears = [(rng.randrange(0, max(1, w)),
+                      rng.randrange(min(30, max(0, int(h * 0.7) - 1)),
+                                    max(1, int(h * 0.7))),
                       rng.randrange(14, 30)) for _ in range(7)]
             self.layers.append({"kind": "gears", "par": 0.5, "items": gears})
         elif self.theme == "ice":
@@ -121,15 +125,17 @@ class Backdrop:
                     x += step
                     y = base + rng.randrange(-8, 8)
                 self.layers.append({"kind": "spikes_bg", "par": par, "pts": pts, "base": base})
-            flakes = [(rng.randrange(0, w), rng.randrange(0, h), rng.choice([1, 2]))
-                      for _ in range(70)]
+            flakes = [(rng.randrange(0, max(1, w)), rng.randrange(0, max(1, h)),
+                       rng.choice([1, 2])) for _ in range(70)]
             self.layers.append({"kind": "snow", "par": 0.15, "items": flakes})
         elif self.theme == "void":
             # deep cavern: sparse dots + huge arches
-            dots = [(rng.randrange(0, w), rng.randrange(0, h), rng.choice([1, 1, 2]))
-                    for _ in range(55)]
+            dots = [(rng.randrange(0, max(1, w)), rng.randrange(0, max(1, h)),
+                     rng.choice([1, 1, 2])) for _ in range(55)]
             self.layers.append({"kind": "stars", "par": 0.08, "items": dots})
-            arches = [(rng.randrange(0, w), rng.randrange(int(h * 0.2), int(h * 0.8)),
+            arches = [(rng.randrange(0, max(1, w)),
+                       rng.randrange(min(int(h * 0.2), max(0, int(h * 0.8) - 1)),
+                                     max(1, int(h * 0.8))),
                        rng.randrange(50, 120)) for _ in range(6)]
             self.layers.append({"kind": "arch", "par": 0.35, "items": arches})
         else:  # cave
@@ -142,7 +148,8 @@ class Backdrop:
                     x += rng.randrange(46, 90)
                 self.layers.append({"kind": "teeth", "par": par, "items": teeth, "up": up})
             # rubble dots
-            dots = [(rng.randrange(0, w), rng.randrange(int(h * 0.4), h), 1)
+            dots = [(rng.randrange(0, max(1, w)),
+                     rng.randrange(min(int(h * 0.4), max(0, h - 1)), max(1, h)), 1)
                     for _ in range(40)]
             self.layers.append({"kind": "stars", "par": 0.2, "items": dots})
 
@@ -200,7 +207,7 @@ class Backdrop:
             elif kind == "snow":
                 for (sx, sy, s) in layer["items"]:
                     px = (sx - ox * 1.4) % max(1, w)
-                    py = (sy + int(cam_y * 0.05) + sy) % max(1, h)
+                    py = (sy + int(cam_y * 0.05)) % max(1, h)
                     pygame.draw.rect(surf, (200, 200, 200), pygame.Rect(int(px), int(py), s, s))
             elif kind == "arch":
                 for (ax, ay, ar) in layer["items"]:

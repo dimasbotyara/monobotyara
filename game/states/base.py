@@ -94,11 +94,11 @@ class MenuState(State):
         """Convert window pixel coords to the internal 640x360 surface."""
         if self.app is None:
             return pos
-        ww = self.app.window.get_size()[0]
-        if ww <= 0:
+        ww, wh = self.app.window.get_size()
+        if ww <= 0 or wh <= 0:
             return pos
-        s = st.INTERNAL_W / ww
-        return (int(pos[0] * s), int(pos[1] * s))
+        return (int(pos[0] * st.INTERNAL_W / ww),
+                int(pos[1] * st.INTERNAL_H / wh))
 
     def handle_menu_events(self, events: List[pygame.event.Event]) -> None:
         # Pre-convert pointer coordinates into the internal surface space.
@@ -130,7 +130,8 @@ class MenuState(State):
             elif ev.type == pygame.MOUSEMOTION:
                 self._hover_mouse(ev.pos)
             elif ev.type == pygame.MOUSEWHEEL:
-                self.move(1 if ev.y > 0 else -1)
+                # pygame reports positive ev.y for scrolling up
+                self.move(-1 if ev.y > 0 else 1)
                 self._mouse_used = False
 
         # route clicks to widgets

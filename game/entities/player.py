@@ -83,6 +83,9 @@ class Player(Entity):
         self.coyote = max(0.0, self.coyote - dt)
         self.landed_recently = max(0.0, self.landed_recently - dt)
         self.dash_flash = max(0.0, self.dash_flash - dt)
+        self.blink_t -= dt
+        if self.blink_t < -2.4:
+            self.blink_t = 0.0
 
         inp = ctx.input
         level = ctx.level
@@ -232,6 +235,7 @@ class Player(Entity):
 
         # ---- physics ----------------------------------------------------
         was_air = not self.on_ground
+        fall_speed = max(0.0, self.vy)
         self._physics(dt, ctx, controls=True)
 
         if self.on_ground:
@@ -240,7 +244,7 @@ class Player(Entity):
                 self.squash, self.stretch = 1.3, 0.72
                 ctx.audio.play("land", volume_scale=0.7)
                 ctx.particles.land_ring(self.cx, self.rect.bottom)
-                if abs(self.vy) > 240:  # heavy landing dust
+                if fall_speed > 240:  # heavy landing dust
                     ctx.particles.dust(self.cx, self.rect.bottom, 8)
             self.coyote = st.COYOTE_TIME
         elif was_air:
@@ -309,7 +313,9 @@ class Player(Entity):
         extra: List[pygame.Rect] = []
         extra.extend(ctx.dynamic_solids())
 
-        # one-way platforms: only collide when falling onto them
+        # one-way platforms: only collide when falling onto them. Remember the
+        # landing because move_and_collide resets on_ground before checking Y.
+        oneshot_landed = False
         if not ignore_oneshot and self.vy >= 0:
             feet = pygame.Rect(self.rect.left, self.rect.bottom - 3, self.rect.width, 4)
             prev_bottom = self.rect.bottom - max(0, int(self.vy * dt))
@@ -317,9 +323,12 @@ class Player(Entity):
                 if feet.colliderect(p) and prev_bottom <= p.top + 4:
                     self.rect.bottom = p.top
                     self.vy = 0.0
-                    self.on_ground = True
+                    oneshot_landed = True
+                    break
 
         self.move_and_collide(dt, level, extra)
+        if oneshot_landed:
+            self.on_ground = True
 
         # ladder snap: if we were on a ladder and pressed down onto it, stick
         if self.on_ladder:
@@ -438,10 +447,6 @@ class Player(Entity):
             W(surf, white, pygame.Rect(x - 1, ant_y - 1, 3, 2))
 
         # --- eyes -------------------------------------------------------
-        # blink cycle
-        self.blink_t -= 1 / 60
-        if self.blink_t < -2.4:
-            self.blink_t = 0.0
         blinking = self.blink_t > -0.12 and self.dash_time <= 0
 
         eye_y = face.centery
@@ -480,8 +485,16 @@ class Player(Entity):
         self.rect.center = (int(x), int(y))
         self.vx = self.vy = 0.0
         self.on_ground = False
+        self.coyote = 0.0
+        self.jump_buffer = 0.0
+        self.jumps_left = 1 if self.has_double_jump else 0
+        self.wall_time = 0.0
         self.dash_time = 0.0
         self.dash_cooldown = 0.2
+        self.can_dash = True
+        self.dash_flash = 0.0
+        self.trail_timer = 0.0
+        self.squash = self.stretch = 1.0
         self.invuln = 1.0
         self.spawn_protect = 0.8
         self.control_locked = 0.25

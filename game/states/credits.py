@@ -55,7 +55,6 @@ class CreditsState(MenuBase):
         self.done = False
         self.clear_widgets()
         audio.play_music("victory", loop=True)
-        self.app.check_achievement("credits")
 
     def handle_events(self, events: List[pygame.event.Event]) -> None:
         for ev in events:
@@ -85,8 +84,9 @@ class CreditsState(MenuBase):
         if self.t > 2.0:
             self.scroll += dt * 22
         total = sum(size + 8 for _, size in LINES)
-        if self.scroll > total:
+        if self.scroll > total and not self.done:
             self.done = True
+            self.app.check_achievement("credits")
 
     def draw(self, surf: pygame.Surface) -> None:
         surf.fill(st.BLACK)

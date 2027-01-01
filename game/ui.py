@@ -8,7 +8,7 @@ black, inverted (white bg / black text) when hovered or selected.
 from __future__ import annotations
 
 import math
-from typing import Callable, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 import pygame
 
@@ -533,3 +533,18 @@ class ScrollList:
             frac = self.rect.h / max(1, count * self.item_h)
             scrollbar(surf, pygame.Rect(self.rect.right - 5, self.rect.y, 5, self.rect.h),
                       self.scroll / max(1.0, self.max_scroll), frac)
+
+
+_INV_CACHE: Dict[int, pygame.Surface] = {}
+
+
+def invert_surface(surf: pygame.Surface) -> pygame.Surface:
+    """Invert the internal surface (white<->black) — cached per frame size."""
+    key = surf.get_width() * 10007 + surf.get_height()
+    inv = _INV_CACHE.get(key)
+    if inv is None or inv.get_size() != surf.get_size():
+        inv = pygame.Surface(surf.get_size())
+        _INV_CACHE[key] = inv
+    inv.fill((255, 255, 255))
+    inv.blit(surf, (0, 0), special_flags=pygame.BLEND_RGB_SUB)
+    return inv

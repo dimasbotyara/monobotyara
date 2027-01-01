@@ -153,9 +153,6 @@ class SettingsState(MenuBase):
     # -- loop --------------------------------------------------------------
 
     def handle_events(self, events: List[pygame.event.Event]) -> None:
-        for ev in events:
-            if ev.type == pygame.KEYDOWN and ev.key in (pygame.K_q, pygame.K_TAB):
-                pass
         self.handle_menu_events(events)
         # Tab switches tabs (handled after menu nav so it wins)
         for ev in events:

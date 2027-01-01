@@ -11,7 +11,7 @@ import pygame
 from . import assets, audio, fonts, paths, saves, settings as st
 from .achievements import AchievementTracker
 from .inputmap import InputMap
-from .ui import Fader, Toast
+from .ui import Fader, Toast, invert_surface
 
 
 class App:
@@ -167,12 +167,19 @@ class App:
     def toast(self, title: str, body: str) -> None:
         self.toasts.append(Toast(title, body))
 
-    def check_achievement(self, ach_id: str) -> None:
-        got = self.achievements.grant(ach_id)
-        if got:
-            self.toast(got.name, got.desc)
+    def _drain_achievements(self) -> None:
+        """Show toasts for any achievement unlocked by polling or direct calls."""
+        while True:
+            ach = self.achievements.pop_toast()
+            if ach is None:
+                break
+            self.toast(ach.name, ach.desc)
             self.audio.play("achievement")
             self.achievement_state.save()
+
+    def check_achievement(self, ach_id: str) -> None:
+        self.achievements.grant(ach_id)
+        self._drain_achievements()
 
     # -- persistence -------------------------------------------------------
 
@@ -212,8 +219,9 @@ class App:
             events = self._expand_pad(events)
             self._global_events(events)
 
-            # achievement polling (cheap, every frame)
+            # achievement polling (cheap, every frame); drain unlock toasts
             self.achievements.poll(self.stats, self.progress, self.dt)
+            self._drain_achievements()
 
             # update current state
             state = self.state
@@ -236,6 +244,9 @@ class App:
             self._draw_toasts()
             self.fader.draw(self.surface)
             self._draw_hud_overlay()
+            # Palette invert is a global display option, not gameplay-only.
+            if self.settings.invert_palette:
+                self.surface.blit(invert_surface(self.surface), (0, 0))
 
             # blit to window (scale nearest for crisp pixels)
             scaled = pygame.transform.scale(self.surface, self.window.get_size())
@@ -317,6 +328,7 @@ class App:
                     self.screenshot()
                 elif ev.key == pygame.K_F10:
                     self.settings.invert_palette = not self.settings.invert_palette
+                    self.settings.save()
 
     # -- overlays ----------------------------------------------------------
 
