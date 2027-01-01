@@ -30,9 +30,27 @@ def _read(name: str) -> Dict[str, Any]:
             data = json.load(fh)
         if isinstance(data, dict):
             return data
-    except (OSError, json.JSONDecodeError):
+    except (OSError, json.JSONDecodeError, UnicodeError):
         pass
     return {}
+
+
+def _as_int(value: Any, default: int = 0) -> int:
+    try:
+        if isinstance(value, bool):
+            return default
+        return int(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
+
+
+def _as_float(value: Any, default: float = 0.0) -> float:
+    try:
+        if isinstance(value, bool):
+            return default
+        return float(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
 
 
 def _write(name: str, data: Dict[str, Any]) -> None:
@@ -83,7 +101,15 @@ class Settings:
                     setattr(s, key, value)
         kb = data.get("keybinds")
         if isinstance(kb, dict):
-            s.keybinds = {str(k): int(v) for k, v in kb.items() if isinstance(v, (int, float))}
+            s.keybinds = {
+                str(k): key for k, v in kb.items()
+                if isinstance(v, (int, float)) and not isinstance(v, bool)
+                for key in (_as_int(v),) if key > 0
+            }
+        s.sfx_volume = max(0.0, min(1.0, _as_float(s.sfx_volume, 0.8)))
+        s.music_volume = max(0.0, min(1.0, _as_float(s.music_volume, 0.6)))
+        s.scale = _as_int(s.scale, 2)
+        s.fps_limit = _as_int(s.fps_limit, 60)
         if s.scale not in paths_scale_options():
             s.scale = 2
         if s.fps_limit not in (60, 120, 144, 0):
@@ -124,19 +150,40 @@ class Progress:
     """Which levels are open, best times, stars, secrets."""
 
     def __init__(self, data: Optional[Dict[str, Any]] = None) -> None:
-        data = data or {}
-        self.total_levels: int = int(data.get("total_levels", 0))
+        data = data if isinstance(data, dict) else {}
+        self.total_levels: int = max(0, _as_int(data.get("total_levels", 0)))
         self.records: Dict[int, LevelRecord] = {}
-        for key, raw in data.get("levels", {}).items():
-            try:
-                idx = int(key)
-            except (TypeError, ValueError):
-                continue
-            rec = LevelRecord()
-            for f in rec.__dataclass_fields__:
-                if f in raw:
-                    setattr(rec, f, raw[f])
-            self.records[idx] = rec
+        raw_levels = data.get("levels")
+        if isinstance(raw_levels, dict):
+            for key, raw in raw_levels.items():
+                if not isinstance(raw, dict):
+                    continue
+                try:
+                    idx = int(key)
+                except (TypeError, ValueError, OverflowError):
+                    continue
+                rec = LevelRecord()
+                defaults = (
+                    ("unlocked", False), ("completed", False), ("stars", 0),
+                    ("best_time", None), ("best_crystals", 0), ("deaths", 0),
+                    ("attempts", 0), ("secret_found", False), ("no_death_clear", False),
+                )
+                for f, default in defaults:
+                    if f not in raw:
+                        continue
+                    val = raw[f]
+                    if isinstance(default, bool):
+                        setattr(rec, f, bool(val))
+                    elif default is None:
+                        try:
+                            ft = float(val) if val is not None and not isinstance(val, bool) else -1.0
+                        except (TypeError, ValueError, OverflowError):
+                            ft = -1.0
+                        setattr(rec, f, ft if ft > 0 else None)
+                    else:
+                        setattr(rec, f, _as_int(val, default))
+                rec.stars = max(0, min(3, rec.stars))
+                self.records[idx] = rec
         self.free_play: bool = bool(data.get("free_play", False))
 
     # -- queries -----------------------------------------------------------
@@ -162,6 +209,17 @@ class Progress:
 
     # -- mutations ---------------------------------------------------------
 
+    @staticmethod
+    def stars_for_run(*, time_s: float, crystals: int, total_crystals: int,
+                      deaths: int, time_par: float) -> int:
+        """Stars earned on this run: finish / all crystals / par + no deaths."""
+        stars = 1
+        if total_crystals > 0 and crystals >= total_crystals:
+            stars = 2
+        if deaths == 0 and stars >= 2 and time_s <= time_par * 1.35:
+            stars = 3
+        return stars
+
     def complete_level(
         self,
         index: int,
@@ -185,14 +243,9 @@ class Progress:
         if deaths == 0:
             rec.no_death_clear = True
 
-        # Star rules: 1 = finish, 2 = all crystals, 3 = par time & no deaths.
-        stars = 1
-        if total_crystals > 0 and crystals >= total_crystals:
-            stars = 2
-        if time_s <= time_par and deaths == 0 and stars >= 2:
-            stars = 3
-        elif deaths == 0 and stars >= 2 and time_s <= time_par * 1.35:
-            stars = 3
+        stars = self.stars_for_run(time_s=time_s, crystals=crystals,
+                                   total_crystals=total_crystals, deaths=deaths,
+                                   time_par=time_par)
         rec.stars = max(rec.stars, stars)
 
         # Unlock the next level.
@@ -224,8 +277,12 @@ class Progress:
 
 class AchievementState:
     def __init__(self, data: Optional[Dict[str, Any]] = None) -> None:
-        data = data or {}
-        self.unlocked: Dict[str, float] = data.get("unlocked", {})  # id -> timestamp
+        data = data if isinstance(data, dict) else {}
+        raw = data.get("unlocked")
+        self.unlocked: Dict[str, float] = (
+            {str(k): _as_float(v, 0.0) for k, v in raw.items()}
+            if isinstance(raw, dict) else {}
+        )  # id -> timestamp
 
     def has(self, ach_id: str) -> bool:
         return ach_id in self.unlocked
@@ -257,13 +314,19 @@ class Stats:
         "enemies_stomped", "enemies_shotted", "crystals_collected",
         "deaths", "levels_completed", "secrets_found", "damage_taken",
         "distance_walked", "time_played", "crates_broken", "hearts_collected",
-        "max_crystals_run", "finisher_hits", "perfect_levels",
+        "max_crystals_run", "finisher_hits", "perfect_levels", "dash_kills",
     )
 
+    FLOAT_FIELDS = ("distance_walked", "time_played")
+
     def __init__(self, data: Optional[Dict[str, Any]] = None) -> None:
-        data = data or {}
+        data = data if isinstance(data, dict) else {}
         for f in self.FIELDS:
-            setattr(self, f, data.get(f, 0))
+            raw = data.get(f, 0)
+            if f in self.FLOAT_FIELDS:
+                setattr(self, f, _as_float(raw, 0.0))
+            else:
+                setattr(self, f, _as_int(raw, 0))
 
     def add(self, field_name: str, amount: int = 1) -> None:
         if field_name in self.FIELDS:

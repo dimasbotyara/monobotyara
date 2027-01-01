@@ -156,7 +156,7 @@ class EditorState(State):
             rows = lv.load(self.template_i).raw_rows
             audio.play("select")
             self.app.toast("TEMPLATE LOADED", lv.meta_for(self.template_i).name)
-        elif self.saves:
+        elif self.saves and self.template_i <= total + len(self.saves):
             idx = (self.template_i - total - 1) % len(self.saves)
             path = os.path.join(paths.CUSTOM_DIR, self.saves[idx])
             with open(path) as fh:
@@ -173,7 +173,9 @@ class EditorState(State):
         self._adopt(rows)
 
     def _adopt(self, rows: List[str]) -> None:
-        w = max(len(r) for r in rows)
+        if not rows:
+            return
+        w = max(1, max(len(r) for r in rows))
         h = len(rows)
         self.grid = [list(r.ljust(w)) for r in rows]
         self.cursor[0] = min(self.cursor[0], w - 1)

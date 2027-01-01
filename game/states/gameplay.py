@@ -291,7 +291,8 @@ class GameplayState(State):
         audio.play("secret")
         self.particles.floating_text(x, y - 8, "SECRET +500")
         self.particles.burst(x, y, 26, speed=140, life=0.8, size=3, gravity=40)
-        self.camera.shake(4.0, 0.3)
+        if self.app.settings.screen_shake:
+            self.camera.shake(4.0, 0.3)
 
     def set_checkpoint(self, x: float, y: float) -> None:
         self.checkpoint = (x, y)
@@ -614,10 +615,6 @@ class GameplayState(State):
         if self.finished:
             self._draw_finish_flash(surf)
 
-        # palette invert
-        if self.app.settings.invert_palette:
-            surf.blit(_invert_surface(surf), (0, 0))
-
     # -- Minimap (TAB) -----------------------------------------------------
 
     def _build_minimap(self) -> None:
@@ -719,10 +716,9 @@ class GameplayState(State):
 
         # secret counter
         if self.level.secret_count:
-            got = sum(1 for p in self.pickups if isinstance(p, SecretStar) and p.dead)
-            got += self.secrets_found
-            draw_text(surf, f"SECRETS {min(got, self.level.secret_count)}/"
-                            f"{self.level.secret_count}", 8, 20, 7, st.MID)
+            got = min(self.secrets_found, self.level.secret_count)
+            draw_text(surf, f"SECRETS {got}/{self.level.secret_count}",
+                      8, 20, 7, st.MID)
 
     @staticmethod
     def _heart(surf, x, y, filled) -> None:
@@ -765,7 +761,8 @@ class GameplayState(State):
         ov.fill((0, 0, 0, int(180 * a)))
         surf.blit(ov, r.topleft)
         pygame.draw.rect(surf, c, r, 1)
-        draw_text_c(surf, f"LEVEL {self.level_no:02d}", r.centerx, r.y + 8, 8, cm)
+        label = "PLAYTEST" if self.custom is not None else f"LEVEL {self.level_no:02d}"
+        draw_text_c(surf, label, r.centerx, r.y + 8, 8, cm)
         draw_text_c(surf, self.meta.name.upper(), r.centerx, r.y + 20, 14, c)
         draw_text_c(surf, self.meta.subtitle, r.centerx, r.y + 36, 7, cm)
 
@@ -820,16 +817,3 @@ class _Switch:
             pygame.draw.rect(surf, (255, 255, 255), self.rect.inflate(4, 4), 1)
 
 
-_INV_CACHE: Dict[int, pygame.Surface] = {}
-
-
-def _invert_surface(surf: pygame.Surface) -> pygame.Surface:
-    """Invert the internal surface (white<->black) — cached per frame size."""
-    key = surf.get_width() * 10007 + surf.get_height()
-    inv = _INV_CACHE.get(key)
-    if inv is None or inv.get_size() != surf.get_size():
-        inv = pygame.Surface(surf.get_size())
-        _INV_CACHE[key] = inv
-    inv.fill((255, 255, 255))
-    inv.blit(surf, (0, 0), special_flags=pygame.BLEND_RGB_SUB)
-    return inv

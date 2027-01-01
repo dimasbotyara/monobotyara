@@ -66,6 +66,7 @@ class Enemy(Entity):
         if player.dash_time > 0 and self.stompable:
             # dash kills too — feels great
             self.on_stomp(ctx)
+            ctx.stats.add("dash_kills")
             ctx.particles.sparks(self.cx, self.cy, 10)
             return
         if self.touch_side_of(player):

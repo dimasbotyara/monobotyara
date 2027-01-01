@@ -112,6 +112,7 @@ class AchievementTracker:
             ("wall_50", stats.wall_jumps >= 50),
             ("stomp_10", stats.enemies_stomped >= 10),
             ("stomp_100", stats.enemies_stomped >= 100),
+            ("dash_kill_10", stats.dash_kills >= 10),
             ("crate_50", stats.crates_broken >= 50),
             ("gem_100", stats.crystals_collected >= 100),
             ("gem_1000", stats.crystals_collected >= 1000),

@@ -47,10 +47,9 @@ class PauseState(MenuBase):
 
     def _controls(self) -> None:
         from .controls import ControlsState
-        # keep pause open underneath by pushing the controls screen
+        # Keep the gameplay state paused underneath so returning from the
+        # bindings screen restores the pause menu and its music state.
         self.app.push(ControlsState())
-        self.gameplay.paused = False
-        self.gameplay.pause_state = None
 
     def _sfx(self, v: float) -> None:
         self.app.settings.sfx_volume = v

@@ -29,7 +29,7 @@ class ResultsState(MenuBase):
         # record progress
         from .. import levels as lv
         meta = lv.meta_for(self.level_no)
-        rec = app.progress.complete_level(
+        app.progress.complete_level(
             self.level_no,
             time_s=self.time_s,
             crystals=self.crystals,
@@ -38,7 +38,14 @@ class ResultsState(MenuBase):
             secret=self.secret,
             time_par=meta.par_time,
         )
-        self.stars_earned = rec.stars
+        # Show the stars earned on *this* run, not the best-ever record.
+        self.stars_earned = app.progress.stars_for_run(
+            time_s=self.time_s,
+            crystals=self.crystals,
+            total_crystals=self.total_crystals,
+            deaths=self.deaths,
+            time_par=meta.par_time,
+        )
         app.stats.add("levels_completed")
         if self.crystals >= self.total_crystals and self.total_crystals > 0:
             app.check_achievement("all_crystals_1")
